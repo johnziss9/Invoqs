@@ -1,0 +1,417 @@
+@rendermode InteractiveServer
+@page "/employee/{employeeId:int}/edit"
+@using Invoqs.Components.UI
+@using Invoqs.Models
+
+<PageTitle>Επεξεργασία Υπαλλήλου - Invoqs</PageTitle>
+
+<Navbar />
+
+<div class="container-fluid py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/dashboard" class="text-decoration-none">Πίνακας Ελέγχου</a></li>
+            <li class="breadcrumb-item"><a href="/employees" class="text-decoration-none">Υπάλληλοι</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Επεξεργασία Υπαλλήλου</li>
+        </ol>
+    </nav>
+
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center flex-wrap">
+                <div>
+                    <h2 class="text-primary mb-1">Επεξεργασία Υπαλλήλου</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="d-flex justify-content-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Φόρτωση...</span>
+            </div>
+        </div>
+    }
+    else if (employee == null)
+    {
+        <div class="alert alert-danger" role="alert">
+            <i class="bi bi-exclamation-triangle me-2"></i>
+            Ο υπάλληλος δεν βρέθηκε ή προέκυψε σφάλμα κατά τη φόρτωση.
+        </div>
+    }
+    else
+    {
+        <EditForm Model="editEmployee" OnValidSubmit="HandleValidSubmit" OnInvalidSubmit="HandleInvalidSubmit">
+            <DataAnnotationsValidator />
+
+            <div class="row">
+                <!-- Main Form -->
+                <div class="col-lg-8">
+                    <div class="card border-0 shadow-sm mb-4">
+                        <div class="card-header bg-white py-3">
+                            <h5 class="mb-0">Πληροφορίες Υπαλλήλου</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <!-- Name -->
+                                <div class="col-md-6">
+                                    <label class="form-label required">Όνομα</label>
+                                    <InputText @bind-Value="editEmployee.FirstName" class="@GetFieldErrorClass("FirstName")"
+                                        placeholder="Εισάγετε όνομα" />
+                                    <ValidationMessage For="@(() => editEmployee.FirstName)" class="text-danger small" />
+                                    @if (validationErrors?.GetFieldErrors("FirstName").Any() == true)
+                                    {
+                                        @foreach (var error in validationErrors.GetFieldErrors("FirstName"))
+                                        {
+                                            <div class="text-danger small">@error</div>
+                                        }
+                                    }
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label required">Επώνυμο</label>
+                                    <InputText @bind-Value="editEmployee.LastName" class="@GetFieldErrorClass("LastName")"
+                                        placeholder="Εισάγετε επώνυμο" />
+                                    <ValidationMessage For="@(() => editEmployee.LastName)" class="text-danger small" />
+                                    @if (validationErrors?.GetFieldErrors("LastName").Any() == true)
+                                    {
+                                        @foreach (var error in validationErrors.GetFieldErrors("LastName"))
+                                        {
+                                            <div class="text-danger small">@error</div>
+                                        }
+                                    }
+                                </div>
+
+                                <!-- Identification -->
+                                <div class="col-md-6">
+                                    <label class="form-label required">Α.Δ.Τ.</label>
+                                    <InputText @bind-Value="editEmployee.IdCardNumber" class="@GetFieldErrorClass("IdCardNumber")"
+                                        placeholder="851268" />
+                                    <ValidationMessage For="@(() => editEmployee.IdCardNumber)" class="text-danger small" />
+                                    @if (validationErrors?.GetFieldErrors("IdCardNumber").Any() == true)
+                                    {
+                                        @foreach (var error in validationErrors.GetFieldErrors("IdCardNumber"))
+                                        {
+                                            <div class="text-danger small">@error</div>
+                                        }
+                                    }
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label required">Α.Κ.Α.</label>
+                                    <InputText @bind-Value="editEmployee.SocialInsuranceNumber" class="@GetFieldErrorClass("SocialInsuranceNumber")"
+                                        placeholder="783693" />
+                                    <ValidationMessage For="@(() => editEmployee.SocialInsuranceNumber)" class="text-danger small" />
+                                    @if (validationErrors?.GetFieldErrors("SocialInsuranceNumber").Any() == true)
+                                    {
+                                        @foreach (var error in validationErrors.GetFieldErrors("SocialInsuranceNumber"))
+                                        {
+                                            <div class="text-danger small">@error</div>
+                                        }
+                                    }
+                                </div>
+
+                                <!-- Salary -->
+                                <div class="col-md-6">
+                                    <label class="form-label required">Μικτός Μισθός</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">€</span>
+                                        <InputNumber @bind-Value="editEmployee.BasicSalary" class="@GetFieldErrorClass("BasicSalary")"
+                                            placeholder="2283.00" step="0.01" />
+                                    </div>
+                                    <ValidationMessage For="@(() => editEmployee.BasicSalary)" class="text-danger small" />
+                                    @if (validationErrors?.GetFieldErrors("BasicSalary").Any() == true)
+                                    {
+                                        @foreach (var error in validationErrors.GetFieldErrors("BasicSalary"))
+                                        {
+                                            <div class="text-danger small">@error</div>
+                                        }
+                                    }
+                                    <div class="form-text">Οι μισθοδοσίες που έχουν ήδη εκδοθεί δεν αλλάζουν</div>
+                                </div>
+
+                                <!-- Contact -->
+                                <div class="col-md-6">
+                                    <label class="form-label">Email</label>
+                                    <InputText @bind-Value="editEmployee.Email" class="@GetFieldErrorClass("Email")"
+                                        placeholder="Προαιρετικό" />
+                                    <ValidationMessage For="@(() => editEmployee.Email)" class="text-danger small" />
+                                    @if (validationErrors?.GetFieldErrors("Email").Any() == true)
+                                    {
+                                        @foreach (var error in validationErrors.GetFieldErrors("Email"))
+                                        {
+                                            <div class="text-danger small">@error</div>
+                                        }
+                                    }
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Αριθμός Τηλεφώνου</label>
+                                    <InputText @bind-Value="editEmployee.Phone" class="@GetFieldErrorClass("Phone")"
+                                        placeholder="Προαιρετικό" />
+                                    @if (validationErrors?.GetFieldErrors("Phone").Any() == true)
+                                    {
+                                        @foreach (var error in validationErrors.GetFieldErrors("Phone"))
+                                        {
+                                            <div class="text-danger small">@error</div>
+                                        }
+                                    }
+                                </div>
+
+                                <!-- Dates -->
+                                <div class="col-md-6">
+                                    <label class="form-label required">Ημερομηνία Έναρξης</label>
+                                    <InputDate @bind-Value="editEmployee.StartDate" class="@GetFieldErrorClass("StartDate")" />
+                                    <ValidationMessage For="@(() => editEmployee.StartDate)" class="text-danger small" />
+                                    @if (validationErrors?.GetFieldErrors("StartDate").Any() == true)
+                                    {
+                                        @foreach (var error in validationErrors.GetFieldErrors("StartDate"))
+                                        {
+                                            <div class="text-danger small">@error</div>
+                                        }
+                                    }
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Ημερομηνία Λήξης</label>
+                                    <InputDate @bind-Value="editEmployee.EndDate" class="@GetFieldErrorClass("EndDate")" />
+                                    @if (validationErrors?.GetFieldErrors("EndDate").Any() == true)
+                                    {
+                                        @foreach (var error in validationErrors.GetFieldErrors("EndDate"))
+                                        {
+                                            <div class="text-danger small">@error</div>
+                                        }
+                                    }
+                                    <div class="form-text">Μόνο αν ο υπάλληλος έχει αποχωρήσει</div>
+                                </div>
+
+                                <!-- Status -->
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <InputCheckbox @bind-Value="editEmployee.IsActive" class="form-check-input" id="isActive" />
+                                        <label class="form-check-label" for="isActive">Ενεργός υπάλληλος</label>
+                                    </div>
+                                    <div class="form-text">Μόνο οι ενεργοί υπάλληλοι περιλαμβάνονται σε νέα μισθοδοσία</div>
+                                </div>
+
+                                <!-- Notes -->
+                                <div class="col-12">
+                                    <label class="form-label">Σημειώσεις</label>
+                                    <InputTextArea @bind-Value="editEmployee.Notes" class="@GetFieldErrorClass("Notes")" rows="4"
+                                        placeholder="Οποιεσδήποτε πρόσθετες σημειώσεις για αυτόν τον υπάλληλο..." />
+                                    @if (validationErrors?.GetFieldErrors("Notes").Any() == true)
+                                    {
+                                        @foreach (var error in validationErrors.GetFieldErrors("Notes"))
+                                        {
+                                            <div class="text-danger small">@error</div>
+                                        }
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Form Actions -->
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    @if (!string.IsNullOrEmpty(errorMessage))
+                                    {
+                                        <div class="alert alert-danger mb-0" role="alert">
+                                            <i class="bi bi-exclamation-triangle me-2"></i>
+                                            @errorMessage
+                                        </div>
+                                    }
+                                    @if (!string.IsNullOrEmpty(successMessage))
+                                    {
+                                        <div class="alert alert-success mb-0" role="alert">
+                                            <i class="bi bi-check-circle me-2"></i>
+                                            @successMessage
+                                        </div>
+                                    }
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <a href="@GetReturnUrl()" class="btn btn-outline-secondary">
+                                        Ακύρωση
+                                    </a>
+                                    <button type="submit" class="btn btn-primary" disabled="@isSaving">
+                                        @(isSaving ? "Αποθήκευση..." : "Αποθήκευση Αλλαγών")
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sidebar -->
+                <div class="col-lg-4">
+                    <!-- Employee Stats -->
+                    <div class="card border-0 shadow-sm mb-4">
+                        <div class="card-header bg-white py-3">
+                            <h6 class="mb-0">Στατιστικά Υπαλλήλου</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row text-center g-3">
+                                <div class="col-6">
+                                    <div class="border rounded p-2">
+                                        <div class="h4 text-primary mb-1">@employee.TotalPayslips</div>
+                                        <small class="text-muted">Σύνολο Μισθοδοσιών</small>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="border rounded p-2">
+                                        <div class="h4 text-warning mb-1">@employee.PayslipsThisYear</div>
+                                        <small class="text-muted">Μήνες Έτους</small>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="border rounded p-2">
+                                        <div class="h4 text-success mb-1">€@employee.YtdNet.ToString("N0")</div>
+                                        <small class="text-muted">Καθαρά Έτους</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Employee Details -->
+                    <div class="card border-0 shadow-sm mb-4">
+                        <div class="card-header bg-white py-3">
+                            <h6 class="mb-0">Λεπτομέρειες Υπαλλήλου</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="small">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted">Δημιουργήθηκε:</span>
+                                    <span class="fw-medium">@employee.CreatedDate.ToString("dd/MM/yyyy")</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-3">
+                                    <span class="text-muted">Τελευταία Ενημέρωση:</span>
+                                    <span class="fw-medium">@((employee.UpdatedDate ?? employee.CreatedDate).ToString("dd/MM/yyyy"))</span>
+                                </div>
+
+                                <!-- Payroll Status -->
+                                <div class="pb-2 border-bottom mb-2">
+                                    @if (employee.TotalPayslips > 0)
+                                    {
+                                        <div class="mb-1">
+                                            <span class="text-success">
+                                                <i class="bi bi-receipt me-1"></i>
+                                                @employee.TotalPayslips συνολικές μισθοδοσίες
+                                            </span>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="mb-1">
+                                            <span class="text-muted">
+                                                <i class="bi bi-clock-history me-1"></i>
+                                                Δεν υπάρχουν μισθοδοσίες ακόμα
+                                            </span>
+                                        </div>
+                                    }
+                                </div>
+
+                                <!-- Employment Status -->
+                                @if (!employee.IsActive)
+                                {
+                                    <div class="mb-1">
+                                        <span class="text-warning">
+                                            <i class="bi bi-exclamation-circle me-1"></i>
+                                            Ανενεργός, εκτός νέας μισθοδοσίας
+                                        </span>
+                                    </div>
+                                }
+
+                                @if (employee.EndDate.HasValue)
+                                {
+                                    <div>
+                                        <span class="text-danger">
+                                            Αποχώρηση: @employee.EndDate.Value.ToString("dd/MM/yyyy")
+                                        </span>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-white py-3">
+                            <h6 class="mb-0">Γρήγορες Ενέργειες</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-grid gap-2">
+                                <a href="/employee/@employee.Id/payslips" class="btn btn-outline-primary btn-sm">
+                                    <i class="bi bi-receipt me-1"></i>
+                                    Προβολή Μισθοδοσιών
+                                </a>
+                                <a href="/payroll" class="btn btn-outline-info btn-sm">
+                                    <i class="bi bi-cash-coin me-1"></i>
+                                    Μισθοδοσία
+                                </a>
+                                <hr class="my-2">
+                                @if (employee.TotalPayslips > 0)
+                                {
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" disabled
+                                        title="Δεν γίνεται διαγραφή υπαλλήλου με μισθοδοσίες. Ορίστε τον ως ανενεργό.">
+                                        <i class="bi bi-lock me-1"></i>
+                                        Δεν γίνεται διαγραφή
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn btn-outline-danger btn-sm"
+                                        @onclick="ShowDeleteConfirmation">
+                                        <i class="bi bi-trash me-1"></i>
+                                        Διαγραφή Υπαλλήλου
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </EditForm>
+    }
+</div>
+
+@* Delete Confirmation Modal *@
+@if (showDeleteConfirmation)
+{
+    <div class="modal show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Διαγραφή Υπαλλήλου</h5>
+                    <button type="button" class="btn-close" @onclick="HideDeleteConfirmation"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center">
+                        <i class="bi bi-exclamation-triangle text-danger" style="font-size: 3rem;"></i>
+                        <h5 class="mt-3">Είστε σίγουροι;</h5>
+                        <p class="text-muted">
+                            Αυτή η ενέργεια θα διαγράψει οριστικά τον/την <strong>@employee?.FullName</strong> και όλα τα σχετικά δεδομένα.
+                            Αυτή η ενέργεια δεν μπορεί να αναιρεθεί.
+                        </p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="HideDeleteConfirmation">Ακύρωση</button>
+                    <button type="button" class="btn btn-danger" @onclick="ConfirmDelete" disabled="@isDeleting">
+                        @if (isDeleting)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-trash me-1"></i>
+                        }
+                        @(isDeleting ? "Διαγραφή..." : "Διαγραφή Υπαλλήλου")
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}

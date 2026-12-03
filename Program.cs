@@ -46,6 +46,8 @@ try
     builder.Services.AddScoped<ICustomerStatementService, CustomerStatementService>();
     builder.Services.AddScoped<IEmailService, EmailService>();
     builder.Services.AddScoped<IBulkEmailLogService, BulkEmailLogService>();
+    builder.Services.AddScoped<IEmployeeService, EmployeeService>();
+    builder.Services.AddScoped<IPayrollService, PayrollService>();
 
     var app = builder.Build();
 

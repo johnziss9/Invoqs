@@ -1,0 +1,229 @@
+@rendermode InteractiveServer
+@page "/employee/{employeeId:int}/payslips"
+@using Invoqs.Components.UI
+@using Invoqs.Models
+
+<PageTitle>Μισθοδοσίες Υπαλλήλου - Invoqs</PageTitle>
+
+<Navbar/>
+
+<div class="container-fluid py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/dashboard" class="text-decoration-none">Πίνακας Ελέγχου</a></li>
+            <li class="breadcrumb-item"><a href="/employees" class="text-decoration-none">Υπάλληλοι</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Μισθοδοσίες @employeeName</li>
+        </ol>
+    </nav>
+
+    <!-- Error Message Alert -->
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle me-2"></i>
+            @errorMessage
+            <button type="button" class="btn-close" @onclick="() => errorMessage = string.Empty"></button>
+        </div>
+    }
+
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center flex-wrap">
+                <div>
+                    <h2 class="text-primary mb-1">Μισθοδοσίες για @employeeName</h2>
+                    <p class="text-muted mb-0">@payslips.Count μισθοδοσία(ες) • @payslips.Select(p => p.Year).Distinct().Count() έτος(η)</p>
+                </div>
+                <div class="d-flex gap-2 mt-2 mt-md-0">
+                    <button class="btn btn-outline-secondary" @onclick="@(() => Navigation.NavigateTo($"/employee/{EmployeeId}", true))">
+                        <i class="bi bi-person-fill"></i>
+                        Προβολή Υπαλλήλου
+                    </button>
+                    <a href="/payroll/new" class="btn btn-primary">
+                        <i class="bi bi-plus-lg me-1"></i>
+                        Νέα Μισθοδοσία
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Employee Info Card -->
+    @if (employee != null)
+    {
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="avatar-circle bg-primary text-white me-3">
+                                @employee.Initials
+                            </div>
+                            <div class="flex-grow-1">
+                                <h5 class="mb-1">@employee.FullName</h5>
+                                <div class="text-muted small">
+                                    <i class="bi bi-envelope me-1"></i>@(string.IsNullOrWhiteSpace(employee.Email) ? "-" : employee.Email)
+                                    <span class="mx-2">•</span>
+                                    <i class="bi bi-telephone me-1"></i>@(string.IsNullOrWhiteSpace(employee.Phone) ? "-" : employee.Phone)
+                                </div>
+                                @if (!string.IsNullOrEmpty(employee.Notes))
+                                {
+                                    <div class="text-muted small mt-1">
+                                        <i class="bi bi-info-circle me-1"></i>@employee.Notes
+                                    </div>
+                                }
+                            </div>
+                            <div class="text-end text-muted small">
+                                <div>Α.Δ.Τ.: @employee.IdCardNumber</div>
+                                <div>Α.Κ.Α.: @employee.SocialInsuranceNumber</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Payslip Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-lg-4 col-md-6 mb-3">
+            <div class="card bg-info text-white border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h3 class="mb-0">@payslips.Count</h3>
+                            <p class="mb-0 small">Σύνολο Μισθοδοσιών</p>
+                        </div>
+                        <i class="bi bi-receipt fs-1 opacity-75"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 col-md-6 mb-3">
+            <div class="card bg-warning text-white border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h3 class="mb-0">€@GetCountable().Sum(p => p.BasicSalary).ToString("N0")</h3>
+                            <p class="mb-0 small">Μικτές Απολαβές</p>
+                        </div>
+                        <i class="bi bi-currency-euro fs-1 opacity-75"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 col-md-6 mb-3">
+            <div class="card bg-success text-white border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h3 class="mb-0">€@GetCountable().Sum(p => p.NetPay).ToString("N0")</h3>
+                            <p class="mb-0 small">Καθαρά Σύνολα</p>
+                        </div>
+                        <i class="bi bi-cash-coin fs-1 opacity-75"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="d-flex justify-content-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Φόρτωση...</span>
+            </div>
+        </div>
+    }
+    else if (!payslips.Any())
+    {
+        <div class="card border-0 shadow-sm">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-receipt text-muted" style="font-size: 3rem;"></i>
+                <h5 class="text-muted mt-3">Δεν υπάρχουν μισθοδοσίες ακόμα</h5>
+                <p class="text-muted mb-3">Δημιουργήστε μισθοδοσία μήνα για να εμφανιστεί εδώ.</p>
+                <a href="/payroll/new" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>Δημιουργία Μισθοδοσίας
+                </a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Αριθμός</th>
+                                <th>Περίοδος</th>
+                                <th class="text-end">Μικτός</th>
+                                <th class="text-end">Αποκοπές</th>
+                                <th class="text-end">Καθαρός</th>
+                                <th>Κατάσταση</th>
+                                <th>Αποστολή</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var p in payslips)
+                            {
+                                <tr>
+                                    <td><span class="fw-medium text-primary">@p.PayslipNumber</span></td>
+                                    <td>@p.PeriodDisplayName</td>
+                                    <td class="text-end fw-medium">€@p.BasicSalary.ToString("N2")</td>
+                                    <td class="text-end text-danger">€@p.TotalEmployeeDeductions.ToString("N2")</td>
+                                    <td class="text-end fw-bold text-success">€@p.NetPay.ToString("N2")</td>
+                                    <td>
+                                        <span class="badge @p.StatusBadgeClass">
+                                            <i class="bi @p.StatusIcon me-1"></i>@p.StatusDisplayName
+                                        </span>
+                                    </td>
+                                    <td>
+                                        @if (p.IsSent)
+                                        {
+                                            <small class="text-muted">@(p.SentDate?.ToString("dd/MM/yyyy") ?? "-")</small>
+                                        }
+                                        else
+                                        {
+                                            <small class="text-muted">-</small>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <a href="/payslip/@p.Id" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-eye"></i> Προβολή
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary -->
+        <div class="row mt-4">
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm text-center p-3">
+                    <div class="h4 text-primary mb-1">@GetCountable().Count()</div>
+                    <small class="text-muted">Ενεργές Μισθοδοσίες</small>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm text-center p-3">
+                    <div class="h4 text-success mb-1">€@GetCountable().Sum(p => p.NetPay).ToString("N2")</div>
+                    <small class="text-muted">Συνολικά Καθαρά</small>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm text-center p-3">
+                    <div class="h4 text-danger mb-1">€@GetCountable().Sum(p => p.TotalEmployerContributions).ToString("N2")</div>
+                    <small class="text-muted">Εργοδοτικές Εισφορές</small>
+                </div>
+            </div>
+        </div>
+    }
+</div>

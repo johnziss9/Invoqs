@@ -1,0 +1,103 @@
+/* EmployeeCard Component Styles */
+
+.employee-card {
+    transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    border-radius: 8px;
+    border: none;
+}
+
+.employee-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15) !important;
+}
+
+.avatar-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    font-weight: bold;
+    font-size: 18px;
+}
+
+.detail-item {
+    display: flex;
+    align-items: center;
+    font-size: 0.9rem;
+}
+
+.detail-item i {
+    width: 16px;
+    font-size: 0.8rem;
+}
+
+.stat-number {
+    font-size: 1.1rem;
+    line-height: 1.2;
+}
+
+.stat-label {
+    font-size: 0.75rem;
+    line-height: 1;
+}
+
+.employee-card .card-body {
+    padding: 1.5rem;
+}
+
+/* Dropdown menu styling */
+.dropdown-menu {
+    border-radius: 8px;
+    border: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.dropdown-item {
+    border-radius: 6px;
+    margin: 2px 4px;
+    transition: background-color 0.2s ease;
+}
+
+.dropdown-item:hover {
+    background-color: #f8f9fa;
+}
+
+/* Button styling within card */
+.employee-card .btn {
+    border-radius: 8px;
+}
+
+.employee-card .btn-outline-primary,
+.employee-card .btn-outline-success {
+    border-radius: 8px;
+}
+
+.employee-card .btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
+
+/* Badge styling */
+.employee-card .badge {
+    border-radius: 6px;
+    font-size: 0.75rem;
+}
+
+@media (max-width: 576px) {
+    .employee-card .card-body {
+        padding: 1rem;
+    }
+
+    .avatar-circle {
+        width: 40px;
+        height: 40px;
+        font-size: 16px;
+    }
+
+    .stat-number {
+        font-size: 1rem;
+    }
+
+    .stat-label {
+        font-size: 0.7rem;
+    }
+}

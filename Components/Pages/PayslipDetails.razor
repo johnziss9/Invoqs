@@ -1,0 +1,670 @@
+@rendermode InteractiveServer
+@page "/payslip/{PayslipId:int}"
+@using Invoqs.Components.UI
+@using Invoqs.Models
+
+<PageTitle>Μισθοδοσία @(payslip?.PayslipNumber ?? "") - Invoqs</PageTitle>
+
+<Navbar />
+
+<div class="container-fluid py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/dashboard" class="text-decoration-none">Πίνακας Ελέγχου</a></li>
+            <li class="breadcrumb-item"><a href="/payroll" class="text-decoration-none">Μισθοδοσία</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@(payslip?.PayslipNumber ?? "Λεπτομέρειες")</li>
+        </ol>
+    </nav>
+
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="text-primary mb-1">Μισθοδοσία @(payslip?.PayslipNumber ?? "Φόρτωση...")</h2>
+            @if (payslip != null)
+            {
+                <p class="text-muted mb-0">@payslip.EmployeeName • @payslip.PeriodDisplayName</p>
+            }
+        </div>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="d-flex justify-content-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Φόρτωση...</span>
+            </div>
+        </div>
+    }
+    else if (payslip == null)
+    {
+        <div class="alert alert-danger">
+            <i class="bi bi-exclamation-triangle me-2"></i>
+            Η μισθοδοσία δεν βρέθηκε.
+            <div class="mt-3">
+                <a href="/payroll" class="btn btn-primary">
+                    <i class="bi bi-arrow-left me-1"></i>Επιστροφή
+                </a>
+            </div>
+        </div>
+    }
+    else
+    {
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>@errorMessage
+                <button type="button" class="btn-close" @onclick="() => errorMessage = null"></button>
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(successMessage))
+        {
+            <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
+                <i class="bi bi-check-circle me-2"></i>@successMessage
+                <button type="button" class="btn-close" @onclick="() => successMessage = null"></button>
+            </div>
+        }
+
+        @if (payslip.Status == PayslipStatus.Cancelled)
+        {
+            <div class="alert alert-danger mb-4" role="alert">
+                <i class="bi bi-x-circle me-2"></i>
+                <strong>Ακυρώθηκε @(payslip.CancelledDate?.ToString("dd/MM/yyyy") ?? ""):</strong>
+                @payslip.CancellationReason
+                @if (!string.IsNullOrEmpty(payslip.CancellationNotes))
+                {
+                    <div class="small mt-1">@payslip.CancellationNotes</div>
+                }
+            </div>
+        }
+
+        <div class="row">
+            <!-- Main Content -->
+            <div class="col-lg-8">
+                <!-- Employee Details -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0">
+                            <i class="bi bi-person-vcard me-2"></i>Στοιχεία Υπαλλήλου
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium text-muted small">Όνομα</label>
+                                <div class="fw-semibold">
+                                    <a href="/employee/@payslip.EmployeeId" class="text-decoration-none">@payslip.EmployeeName</a>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium text-muted small">Περίοδος</label>
+                                <div>@payslip.PeriodDisplayName</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium text-muted small">Α.Δ.Τ.</label>
+                                <div>@payslip.EmployeeIdCardNumber</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium text-muted small">Α.Κ.Α.</label>
+                                <div>@payslip.EmployeeSocialInsuranceNumber</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium text-muted small">Email</label>
+                                <div>@(string.IsNullOrEmpty(payslip.EmployeeEmail) ? "-" : payslip.EmployeeEmail)</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium text-muted small">Μισθοδοσία Μήνα</label>
+                                <div>
+                                    <a href="/payroll/@payslip.PayrollRunId" class="text-decoration-none">@payslip.PayrollRunNumber</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Breakdown -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0">
+                            <i class="bi bi-calculator me-2"></i>Ανάλυση Μισθοδοσίας
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Απολαβές</th>
+                                        <th class="text-end">Ποσό</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Βασικός Μισθός</td>
+                                        <td class="text-end fw-medium">€@payslip.BasicSalary.ToString("N2")</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Μέρες απουσίας</td>
+                                        <td class="text-end text-muted">@(payslip.DaysAbsent > 0 ? payslip.DaysAbsent.ToString() : "-")</td>
+                                    </tr>
+                                </tbody>
+                                <tfoot class="table-light">
+                                    <tr>
+                                        <th>ΣΥΝΟΛΟ ΑΠΟΛΑΒΩΝ</th>
+                                        <th class="text-end">€@payslip.BasicSalary.ToString("N2")</th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        <div class="table-responsive mt-4">
+                            <table class="table table-sm mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Εργοδοτικές Εισφορές</th>
+                                        <th class="text-end">Ποσό</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Ταμείο Αδειών @payslip.HolidayFundRate.ToString("N2")%</td>
+                                        <td class="text-end">€@payslip.HolidayFund.ToString("N2")</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Ταμείο Κοιν. Ασφαλίσεων @payslip.SocialInsuranceEmployerRate.ToString("N2")%</td>
+                                        <td class="text-end">€@payslip.SocialInsuranceEmployer.ToString("N2")</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Σχέδιο Υγείας @payslip.GhsEmployerRate.ToString("N2")%</td>
+                                        <td class="text-end">€@payslip.GhsEmployer.ToString("N2")</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Ταμείο Κοινωνικής Συνοχής @payslip.SocialCohesionRate.ToString("N2")%</td>
+                                        <td class="text-end">€@payslip.SocialCohesion.ToString("N2")</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Ταμείο Πλεονάζοντος Προσωπικού @payslip.RedundancyRate.ToString("N2")%</td>
+                                        <td class="text-end">€@payslip.Redundancy.ToString("N2")</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Ταμείο Βιομηχανικής Κατάρτισης @payslip.IndustrialTrainingRate.ToString("N2")%</td>
+                                        <td class="text-end">€@payslip.IndustrialTraining.ToString("N2")</td>
+                                    </tr>
+                                </tbody>
+                                <tfoot class="table-light">
+                                    <tr>
+                                        <th>ΣΥΝΟΛΟ ΕΙΣΦΟΡΩΝ</th>
+                                        <th class="text-end">€@payslip.TotalEmployerContributions.ToString("N2")</th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        <div class="table-responsive mt-4">
+                            <table class="table table-sm mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Αποκοπές Υπαλλήλου</th>
+                                        <th class="text-end">Ποσό</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Ταμείο Κοιν. Ασφαλίσεων @payslip.SocialInsuranceEmployeeRate.ToString("N2")%</td>
+                                        <td class="text-end">€@payslip.SocialInsuranceEmployee.ToString("N2")</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Φόρος Εισοδήματος</td>
+                                        <td class="text-end text-muted">@(payslip.IncomeTax > 0 ? $"€{payslip.IncomeTax.ToString("N2")}" : "-")</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Σχέδιο Υγείας @payslip.GhsEmployeeRate.ToString("N2")%</td>
+                                        <td class="text-end">€@payslip.GhsEmployee.ToString("N2")</td>
+                                    </tr>
+                                </tbody>
+                                <tfoot class="table-light">
+                                    <tr>
+                                        <th>ΣΥΝΟΛΟ ΑΠΟΚΟΠΩΝ</th>
+                                        <th class="text-end">€@payslip.TotalEmployeeDeductions.ToString("N2")</th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        <hr class="my-4" />
+
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="border rounded p-3 text-center">
+                                    <div class="h5 text-success mb-1">€@payslip.NetPay.ToString("N2")</div>
+                                    <small class="text-muted">ΚΑΘΑΡΕΣ ΑΠΟΛΑΒΕΣ</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="border rounded p-3 text-center">
+                                    <div class="h5 text-muted mb-1">@(payslip.TravelAllowance > 0 ? $"€{payslip.TravelAllowance.ToString("N2")}" : "-")</div>
+                                    <small class="text-muted">ΟΔΟΙΠΟΡΙΚΑ</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="border rounded p-3 text-center bg-light">
+                                    <div class="h5 text-success mb-1">€@payslip.TotalPayable.ToString("N2")</div>
+                                    <small class="text-muted">ΟΛΙΚΟ ΠΛΗΡΩΤΕΟ ΠΟΣΟ</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="col-lg-4">
+                <!-- Actions -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Ενέργειες</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            @if (payslip.Status == PayslipStatus.Draft)
+                            {
+                                <button class="btn btn-outline-primary btn-sm" @onclick="ShowEditModal">
+                                    <i class="bi bi-pencil me-1"></i>Επεξεργασία Ποσών
+                                </button>
+                                <button class="btn btn-success btn-sm" @onclick="ShowIssueConfirmation" disabled="@isProcessing">
+                                    @if (isProcessing)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-2"></span>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-check-circle me-1"></i>
+                                    }
+                                    Έκδοση Μισθοδοσίας
+                                </button>
+                            }
+                            @if (payslip.Status != PayslipStatus.Cancelled)
+                            {
+                                <button class="btn @(payslip.IsSent ? "btn-outline-secondary" : "btn-success") btn-sm" @onclick="ShowEmailModal" disabled="@isSending">
+                                    @if (isSending)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-2"></span>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi @(payslip.IsSent ? "bi-envelope" : "bi-send") me-1"></i>
+                                    }
+                                    @(payslip.IsSent ? "Επαναποστολή" : "Αποστολή στον Υπάλληλο")
+                                </button>
+                            }
+                            <button class="btn btn-primary btn-sm" @onclick="DownloadPdf" disabled="@isDownloading">
+                                @if (isDownloading)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2"></span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-download me-1"></i>
+                                }
+                                Λήψη PDF
+                            </button>
+                            <hr class="my-2" />
+                            @if (payslip.Status == PayslipStatus.Cancelled)
+                            {
+                                <button class="btn btn-outline-warning btn-sm" @onclick="ShowRegenerateConfirmation" disabled="@isProcessing">
+                                    <i class="bi bi-arrow-repeat me-1"></i>Δημιουργία Διορθωμένης
+                                </button>
+                            }
+                            else
+                            {
+                                <button class="btn btn-outline-danger btn-sm" @onclick="ShowCancelModal">
+                                    <i class="bi bi-x-circle me-1"></i>Ακύρωση Μισθοδοσίας
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payslip Details -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Λεπτομέρειες</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Αρ. Μισθοδοσίας:</span>
+                            <span class="fw-medium">@payslip.PayslipNumber</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Κατάσταση:</span>
+                            <span class="badge @payslip.StatusBadgeClass">
+                                <i class="bi @payslip.StatusIcon me-1"></i>@payslip.StatusDisplayName
+                            </span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Βάση Εισφορών:</span>
+                            <span class="fw-medium">€@payslip.ContributionBase.ToString("N2")</span>
+                        </div>
+                        @if (payslip.IssuedDate.HasValue)
+                        {
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">Εκδόθηκε:</span>
+                                <span class="fw-medium">@payslip.IssuedDate.Value.ToString("dd/MM/yyyy")</span>
+                            </div>
+                        }
+                        @if (payslip.SentDate.HasValue)
+                        {
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">Απεστάλη:</span>
+                                <span class="fw-medium">@payslip.SentDate.Value.ToString("dd/MM/yyyy")</span>
+                            </div>
+                        }
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Δημιουργήθηκε:</span>
+                            <span class="fw-medium">@payslip.CreatedDate.ToString("dd/MM/yyyy")</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Employer Cost -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0">Κόστος Εργοδότη</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Μικτός Μισθός:</span>
+                            <span class="fw-medium">€@payslip.BasicSalary.ToString("N2")</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Εργοδοτικές Εισφορές:</span>
+                            <span class="text-warning fw-medium">€@payslip.TotalEmployerContributions.ToString("N2")</span>
+                        </div>
+                        <hr />
+                        <div class="d-flex justify-content-between">
+                            <span class="fw-bold fs-6">Συνολικό Κόστος:</span>
+                            <span class="fw-bold fs-6">€@((payslip.BasicSalary + payslip.TotalEmployerContributions).ToString("N2"))</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <a href="/employee/@payslip.EmployeeId/payslips" class="btn btn-outline-success btn-sm">
+                                <i class="bi bi-receipt me-1"></i>Μισθοδοσίες Υπαλλήλου
+                            </a>
+                            <a href="/payroll/@payslip.PayrollRunId" class="btn btn-outline-primary btn-sm">
+                                <i class="bi bi-cash-coin me-1"></i>Μισθοδοσία Μήνα
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@* Edit Amounts Modal *@
+@if (showEditModal && payslip != null)
+{
+    <div class="modal show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Επεξεργασία Ποσών</h5>
+                    <button type="button" class="btn-close" @onclick="HideEditModal"></button>
+                </div>
+                <EditForm Model="editModel" OnValidSubmit="SaveEdit">
+                    <DataAnnotationsValidator />
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold required">Μικτός Μισθός</label>
+                            <div class="input-group">
+                                <span class="input-group-text">€</span>
+                                <InputNumber @bind-Value="editModel.BasicSalary" class="form-control" step="0.01" />
+                            </div>
+                            <ValidationMessage For="@(() => editModel.BasicSalary)" class="text-danger small" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Μέρες Απουσίας</label>
+                            <InputNumber @bind-Value="editModel.DaysAbsent" class="form-control" />
+                            <ValidationMessage For="@(() => editModel.DaysAbsent)" class="text-danger small" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Οδοιπορικά</label>
+                            <div class="input-group">
+                                <span class="input-group-text">€</span>
+                                <InputNumber @bind-Value="editModel.TravelAllowance" class="form-control" step="0.01" />
+                            </div>
+                            <ValidationMessage For="@(() => editModel.TravelAllowance)" class="text-danger small" />
+                        </div>
+                        <div class="alert alert-info mb-0">
+                            <i class="bi bi-info-circle me-2"></i>
+                            <small>Οι εισφορές και οι αποκοπές υπολογίζονται ξανά αυτόματα.</small>
+                        </div>
+                        @if (!string.IsNullOrEmpty(editError))
+                        {
+                            <div class="alert alert-danger mt-3 mb-0">
+                                <i class="bi bi-exclamation-triangle me-2"></i>@editError
+                            </div>
+                        }
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @onclick="HideEditModal">Ακύρωση</button>
+                        <button type="submit" class="btn btn-primary" disabled="@isSaving">
+                            @if (isSaving)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2"></span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-check-lg me-1"></i>
+                            }
+                            @(isSaving ? "Αποθήκευση..." : "Αποθήκευση")
+                        </button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+@* Issue Confirmation Modal *@
+@if (showIssueConfirmation)
+{
+    <div class="modal show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Έκδοση Μισθοδοσίας</h5>
+                    <button type="button" class="btn-close" @onclick="HideIssueConfirmation"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <i class="bi bi-check-circle text-success" style="font-size: 3rem;"></i>
+                    <h5 class="mt-3">Έκδοση @payslip?.PayslipNumber;</h5>
+                    <p class="text-muted">
+                        Μετά την έκδοση τα ποσά κλειδώνουν. Διορθώσεις γίνονται μόνο με ακύρωση
+                        και επανέκδοση.
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="HideIssueConfirmation">Ακύρωση</button>
+                    <button type="button" class="btn btn-success" @onclick="ConfirmIssue" disabled="@isProcessing">
+                        @if (isProcessing)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2"></span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-check-circle me-1"></i>
+                        }
+                        @(isProcessing ? "Έκδοση..." : "Έκδοση")
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@* Email Modal *@
+@if (showEmailModal && payslip != null)
+{
+    <div class="modal show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">@(payslip.IsSent ? "Επαναποστολή" : "Αποστολή") Μισθοδοσίας</h5>
+                    <button type="button" class="btn-close" @onclick="HideEmailModal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center mb-3">
+                        <i class="bi bi-envelope text-primary" style="font-size: 3rem;"></i>
+                        <h5 class="mt-3">Αποστολή στον υπάλληλο @payslip.EmployeeName</h5>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Email Παραλήπτη *</label>
+                        <input type="email"
+                               class="form-control"
+                               @bind="emailRecipient"
+                               placeholder="employee@example.com" />
+                        @if (!string.IsNullOrEmpty(payslip.EmployeeEmail))
+                        {
+                            <div class="mt-2">
+                                <small class="text-muted">Email υπαλλήλου:</small>
+                                <button type="button" class="btn btn-sm btn-outline-secondary ms-1" @onclick="() => emailRecipient = payslip.EmployeeEmail!">
+                                    @payslip.EmployeeEmail
+                                </button>
+                            </div>
+                        }
+                    </div>
+                    @if (payslip.Status == PayslipStatus.Draft)
+                    {
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle me-2"></i>
+                            <small>Η αποστολή εκδίδει αυτόματα τη μισθοδοσία και κλειδώνει τα ποσά.</small>
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(emailError))
+                    {
+                        <div class="alert alert-danger">
+                            <i class="bi bi-exclamation-triangle me-2"></i>@emailError
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="HideEmailModal">Ακύρωση</button>
+                    <button type="button" class="btn btn-success" @onclick="SendEmail" disabled="@isSending">
+                        @if (isSending)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2"></span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-send me-1"></i>
+                        }
+                        @(isSending ? "Αποστολή..." : "Αποστολή Μισθοδοσίας")
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@* Cancel Modal *@
+@if (showCancelModal)
+{
+    <div class="modal show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Ακύρωση Μισθοδοσίας</h5>
+                    <button type="button" class="btn-close" @onclick="HideCancelModal"></button>
+                </div>
+                <EditForm Model="cancelModel" OnValidSubmit="ConfirmCancel">
+                    <DataAnnotationsValidator />
+                    <div class="modal-body">
+                        <div class="text-center mb-3">
+                            <i class="bi bi-x-circle text-danger" style="font-size: 3rem;"></i>
+                            <h5 class="mt-3">Ακύρωση @payslip?.PayslipNumber;</h5>
+                            <p class="text-muted">
+                                Η μισθοδοσία παραμένει στο αρχείο ως ακυρωμένη. Μετά μπορείτε να
+                                δημιουργήσετε διορθωμένη.
+                            </p>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold required">Λόγος Ακύρωσης</label>
+                            <InputText @bind-Value="cancelModel.CancellationReason" class="form-control"
+                                placeholder="π.χ. Λάθος ποσό μισθού" />
+                            <ValidationMessage For="@(() => cancelModel.CancellationReason)" class="text-danger small" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Σημειώσεις</label>
+                            <InputTextArea @bind-Value="cancelModel.CancellationNotes" class="form-control" rows="3"
+                                placeholder="Προαιρετικές λεπτομέρειες..." />
+                        </div>
+                        @if (!string.IsNullOrEmpty(cancelError))
+                        {
+                            <div class="alert alert-danger mb-0">
+                                <i class="bi bi-exclamation-triangle me-2"></i>@cancelError
+                            </div>
+                        }
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @onclick="HideCancelModal">Πίσω</button>
+                        <button type="submit" class="btn btn-danger" disabled="@isProcessing">
+                            @if (isProcessing)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2"></span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-x-circle me-1"></i>
+                            }
+                            @(isProcessing ? "Ακύρωση..." : "Ακύρωση Μισθοδοσίας")
+                        </button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+@* Regenerate Confirmation Modal *@
+@if (showRegenerateConfirmation)
+{
+    <div class="modal show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Δημιουργία Διορθωμένης</h5>
+                    <button type="button" class="btn-close" @onclick="HideRegenerateConfirmation"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <i class="bi bi-arrow-repeat text-warning" style="font-size: 3rem;"></i>
+                    <h5 class="mt-3">Δημιουργία νέας πρόχειρης μισθοδοσίας;</h5>
+                    <p class="text-muted">
+                        Δημιουργείται νέα πρόχειρη μισθοδοσία για την ίδια περίοδο, με τον
+                        τρέχοντα μισθό του υπαλλήλου. Η ακυρωμένη παραμένει στο αρχείο.
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="HideRegenerateConfirmation">Ακύρωση</button>
+                    <button type="button" class="btn btn-warning" @onclick="ConfirmRegenerate" disabled="@isProcessing">
+                        @if (isProcessing)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2"></span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-arrow-repeat me-1"></i>
+                        }
+                        @(isProcessing ? "Δημιουργία..." : "Δημιουργία")
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}

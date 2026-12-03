@@ -1,0 +1,138 @@
+@using Invoqs.Models
+
+<div class="card h-100 shadow-sm employee-card">
+    <div class="card-body d-flex flex-column">
+        <!-- Error Message Alert -->
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                @errorMessage
+                <button type="button" class="btn-close" @onclick="() => errorMessage = null"></button>
+            </div>
+        }
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <div class="employee-avatar">
+                <div class="avatar-circle bg-primary text-white d-flex align-items-center justify-content-center">
+                    @Employee.Initials
+                </div>
+            </div>
+            <div class="dropdown">
+                <button class="btn btn-link text-muted p-0" type="button" data-bs-toggle="dropdown">
+                    <i class="bi bi-three-dots-vertical"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="/employee/@Employee.Id/payslips"><i class="bi bi-receipt me-2"></i>Μισθοδοσίες Υπαλλήλου</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item" @onclick="() => EditEmployee(Employee.Id)"><i class="bi bi-pencil me-2"></i>Επεξεργασία</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    @if (Employee.TotalPayslips > 0)
+                    {
+                        <li><span class="dropdown-item-text text-muted" title="@GetDeleteDisabledReason()">
+                                <i class="bi bi-lock me-2"></i>@GetDeleteButtonText()
+                            </span></li>
+                    }
+                    else
+                    {
+                        <li><button class="dropdown-item text-danger" @onclick="ShowDeleteConfirmation">
+                                <i class="bi bi-trash me-2"></i>Διαγραφή
+                            </button></li>
+                    }
+                </ul>
+            </div>
+        </div>
+
+        <h5 class="card-title text-primary mb-2">@Employee.FullName</h5>
+
+        <div class="employee-details mb-3 flex-grow-1">
+            <div class="detail-item mb-2">
+                <i class="bi bi-person-vcard text-muted me-2"></i>
+                <span class="text-muted small">@Employee.IdCardNumber</span>
+            </div>
+            <div class="detail-item mb-2">
+                <i class="bi bi-envelope text-muted me-2"></i>
+                @if (!string.IsNullOrWhiteSpace(Employee.Email))
+                {
+                    <span class="text-muted small">@Employee.Email</span>
+                }
+                else
+                {
+                    <span class="text-muted small fst-italic">Χωρίς email</span>
+                }
+            </div>
+            <div class="detail-item mb-2">
+                <i class="bi bi-telephone text-muted me-2"></i>
+                <span class="text-muted small">@(string.IsNullOrWhiteSpace(Employee.Phone) ? "-" : Employee.Phone)</span>
+            </div>
+            <div class="detail-item mb-2">
+                <i class="bi bi-circle-fill text-muted me-2"></i>
+                <span class="badge @Employee.StatusBadgeClass">@Employee.StatusDisplayName</span>
+            </div>
+        </div>
+
+        <div class="employee-stats mb-3">
+            <div class="row text-center">
+                <div class="col-4">
+                    <div class="stat-number text-primary fw-bold">€@Employee.BasicSalary.ToString("N0")</div>
+                    <div class="stat-label text-muted small">Μικτός Μισθός</div>
+                </div>
+                <div class="col-4">
+                    <div class="stat-number text-success fw-bold">€@Employee.YtdNet.ToString("N0")</div>
+                    <div class="stat-label text-muted small">Καθαρά Έτους</div>
+                </div>
+                <div class="col-4">
+                    <div class="stat-number text-muted fw-bold">@Employee.PayslipsThisYear</div>
+                    <div class="stat-label text-muted small">Μήνες Έτους</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-auto">
+            <div class="d-grid">
+                <a href="/employee/@Employee.Id" class="btn btn-primary btn-sm">
+                    <i class="bi bi-eye me-1"></i>
+                    Προβολή Λεπτομερειών
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Delete Confirmation Modal *@
+@if (showDeleteConfirmation)
+{
+    <div class="modal show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Διαγραφή Υπαλλήλου</h5>
+                    <button type="button" class="btn-close" @onclick="HideDeleteConfirmation"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center">
+                        <i class="bi bi-exclamation-triangle text-danger" style="font-size: 3rem;"></i>
+                        <h5 class="mt-3">Είστε σίγουροι;</h5>
+                        <p class="text-muted">
+                            Αυτό θα διαγράψει οριστικά τον/την <strong>@Employee.FullName</strong> και όλα τα σχετικά δεδομένα.
+                            Αυτή η ενέργεια δεν μπορεί να αναιρεθεί.
+                        </p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="HideDeleteConfirmation">Ακύρωση</button>
+                    <button type="button" class="btn btn-danger" @onclick="ConfirmDelete" disabled="@isDeleting">
+                        @if (isDeleting)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-trash me-1"></i>
+                        }
+                        @(isDeleting ? "Διαγραφή..." : "Διαγραφή Υπαλλήλου")
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
