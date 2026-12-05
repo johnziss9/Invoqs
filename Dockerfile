@@ -8,7 +8,9 @@ WORKDIR /src
 COPY ["Invoqs.csproj", "./"]
 RUN dotnet restore "Invoqs.csproj"
 COPY . .
-RUN dotnet build "Invoqs.csproj" -c Release -o /app/build
+# No separate build step: dotnet publish compiles on its own, and nothing ever
+# consumed /app/build. Building twice doubled the compile time on the Linode box
+# and pushed the deploy past the SSH action's timeout.
 
 FROM build AS publish
 RUN dotnet publish "Invoqs.csproj" -c Release -o /app/publish
