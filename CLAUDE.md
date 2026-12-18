@@ -35,6 +35,13 @@ two-column detail layout (`col-lg-8` main, `col-lg-4` side cards),
 `CustomerStatements.razor` for a table. Copy the `.razor.css` with it and rename the
 classes rather than writing new CSS.
 
+The house section order, which every page follows:
+
+```
+PageTitle, <Navbar />, container-fluid py-4, breadcrumb, error alert,
+header row, filter card, stat cards, content, empty state
+```
+
 Every page:
 
 - starts with `@rendermode InteractiveServer`
