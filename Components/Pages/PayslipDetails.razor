@@ -283,8 +283,11 @@
                                     }
                                     Έκδοση Μισθοδοσίας
                                 </button>
+                                <small class="text-muted text-center">
+                                    Η λήψη PDF και η αποστολή ενεργοποιούνται μετά την έκδοση.
+                                </small>
                             }
-                            @if (payslip.Status != PayslipStatus.Cancelled)
+                            @if (payslip.Status == PayslipStatus.Issued)
                             {
                                 <button class="btn @(payslip.IsSent ? "btn-outline-secondary" : "btn-success") btn-sm" @onclick="ShowEmailModal" disabled="@isSending">
                                     @if (isSending)
@@ -298,17 +301,23 @@
                                     @(payslip.IsSent ? "Επαναποστολή" : "Αποστολή στον Υπάλληλο")
                                 </button>
                             }
-                            <button class="btn btn-primary btn-sm" @onclick="DownloadPdf" disabled="@isDownloading">
-                                @if (isDownloading)
-                                {
-                                    <span class="spinner-border spinner-border-sm me-2"></span>
-                                }
-                                else
-                                {
-                                    <i class="bi bi-download me-1"></i>
-                                }
-                                Λήψη PDF
-                            </button>
+                            @* A draft PDF would look final while its figures can still change, so
+                               it is withheld until the payslip is issued. Cancelled ones stay
+                               downloadable for the record; they carry the ΑΚΥΡΩΜΕΝΗ overlay. *@
+                            @if (payslip.Status != PayslipStatus.Draft)
+                            {
+                                <button class="btn btn-primary btn-sm" @onclick="DownloadPdf" disabled="@isDownloading">
+                                    @if (isDownloading)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-2"></span>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-download me-1"></i>
+                                    }
+                                    Λήψη PDF
+                                </button>
+                            }
                             <hr class="my-2" />
                             @if (payslip.Status == PayslipStatus.Cancelled)
                             {
